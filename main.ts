@@ -3,7 +3,7 @@
 // Runs on Node 22 with the standard library only; the dossier is built by
 // the kit's vendored library, left unchanged in vendor/.
 //   MAKEFUN_OUTPUT_DIR=out node main.ts
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildDossier } from "./vendor/makefun-frontend.ts";
@@ -12,8 +12,14 @@ const repoRoot = dirname(fileURLToPath(import.meta.url));
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 
 function freshDir(path) {
-  rmSync(path, { recursive: true, force: true });
+  // Empty the output directory WITHOUT removing it: in the grader the
+  // output directory sits under a read-only parent, so removing the
+  // directory itself fails with EACCES; its contents are writable,
+  // so clear those instead. (The starter never removes the dir at all.)
   mkdirSync(path, { recursive: true });
+  for (const entry of readdirSync(path)) {
+    rmSync(join(path, entry), { recursive: true, force: true });
+  }
 }
 
 function copyTree(name) {
